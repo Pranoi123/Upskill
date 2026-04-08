@@ -1,0 +1,239 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  GUEST
+  STUDENT
+  ADMIN
+}
+
+model User {
+  id            String    @id @default(uuid())
+  email         String    @unique
+  passwordHash  String?
+  googleId      String?   @unique
+  name          String
+  avatar        String?
+  role          Role      @default(STUDENT)
+  skillTags     String[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  refreshTokens    RefreshToken[]
+  enrollments      Enrollment[]
+  quizAttempts     QuizAttempt[]
+  examAttempts     ExamAttempt[]
+  certificates     Certificate[]
+  badges           UserBadge[]
+  streak           LoginStreak?
+  skillProgress    UserSkillProgress[]
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model Skill {
+  id           String              @id @default(uuid())
+  name         String
+  description  String?
+  icon         String?
+  color        String?
+  prerequisites SkillPrereq[]     @relation("DependentSkill")
+  dependents    SkillPrereq[]     @relation("PrereqSkill")
+  courses       Course[]
+  userProgress  UserSkillProgress[]
+}
+
+model SkillPrereq {
+  skillId  String
+  prereqId String
+  skill    Skill  @relation("DependentSkill", fields: [skillId], references: [id])
+  prereq   Skill  @relation("PrereqSkill", fields: [prereqId], references: [id])
+  @@id([skillId, prereqId])
+}
+
+model UserSkillProgress {
+  userId      String
+  skillId     String
+  completed   Boolean  @default(false)
+  completedAt DateTime?
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skill       Skill    @relation(fields: [skillId], references: [id])
+  @@id([userId, skillId])
+}
+
+model Course {
+  id          String   @id @default(uuid())
+  title       String
+  description String
+  skillId     String
+  thumbnail   String?
+  duration    Int      @default(60)
+  difficulty  String   @default("Beginner")
+  isPublished Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  skill        Skill        @relation(fields: [skillId], references: [id])
+  sessions     Session[]
+  enrollments  Enrollment[]
+  examAttempts ExamAttempt[]
+  certificates Certificate[]
+  examQuestions ExamQuestion[]
+}
+
+model Session {
+  id        String   @id @default(uuid())
+  courseId  String
+  title     String
+  order     Int
+  content   Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  course   Course            @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  quiz     Quiz?
+  progress SessionProgress[]
+}
+
+model Enrollment {
+  id          String    @id @default(uuid())
+  userId      String
+  courseId    String
+  enrolledAt  DateTime  @default(now())
+  completedAt DateTime?
+
+  user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course          Course            @relation(fields: [courseId], references: [id])
+  sessionProgress SessionProgress[]
+
+  @@unique([userId, courseId])
+}
+
+model SessionProgress {
+  id           String    @id @default(uuid())
+  enrollmentId String
+  sessionId    String
+  completed    Boolean   @default(false)
+  completedAt  DateTime?
+
+  enrollment Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  session    Session    @relation(fields: [sessionId], references: [id])
+
+  @@unique([enrollmentId, sessionId])
+}
+
+model Quiz {
+  id        String   @id @default(uuid())
+  sessionId String   @unique
+  session   Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  questions Question[]
+  attempts  QuizAttempt[]
+}
+
+model Question {
+  id           String   @id @default(uuid())
+  quizId       String
+  text         String
+  options      String[]
+  correctIndex Int
+  explanation  String?
+  quiz         Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+}
+
+model QuizAttempt {
+  id        String   @id @default(uuid())
+  userId    String
+  quizId    String
+  answers   Int[]
+  score     Int
+  passed    Boolean
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quiz Quiz @relation(fields: [quizId], references: [id])
+}
+
+model ExamQuestion {
+  id           String  @id @default(uuid())
+  courseId     String
+  text         String
+  options      String[]
+  correctIndex Int
+  explanation  String?
+  course       Course  @relation(fields: [courseId], references: [id], onDelete: Cascade)
+}
+
+model ExamAttempt {
+  id            String    @id @default(uuid())
+  userId        String
+  courseId      String
+  startedAt     DateTime  @default(now())
+  submittedAt   DateTime?
+  answers       Json?
+  score         Int?
+  passed        Boolean?
+  tabSwitches   Int       @default(0)
+  autoSubmitted Boolean   @default(false)
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course Course @relation(fields: [courseId], references: [id])
+
+  @@unique([userId, courseId])
+}
+
+model Certificate {
+  id       String   @id @default(uuid())
+  userId   String
+  courseId String
+  certId   String   @unique @default(uuid())
+  filePath String
+  issuedAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course Course @relation(fields: [courseId], references: [id])
+
+  @@unique([userId, courseId])
+}
+
+model Badge {
+  id          String      @id @default(uuid())
+  name        String
+  description String
+  icon        String
+  condition   String
+  userBadges  UserBadge[]
+}
+
+model UserBadge {
+  userId   String
+  badgeId  String
+  earnedAt DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  badge Badge @relation(fields: [badgeId], references: [id])
+
+  @@id([userId, badgeId])
+}
+
+model LoginStreak {
+  userId        String   @id
+  currentStreak Int      @default(1)
+  longestStreak Int      @default(1)
+  lastLoginDate DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}

@@ -80,7 +80,11 @@ router.get('/:id/sessions/:sessionId', authenticate, async (req: Request, res: R
 
     const session = await prisma.session.findFirst({
       where: { id: sessionId, courseId },
-      include: { quiz: { select: { id: true } }, progress: { where: { enrollmentId: enrollment.id } } },
+      select: {
+        id: true, title: true, order: true, content: true, youtubeUrl: true,
+        quiz: { select: { id: true } },
+        progress: { where: { enrollmentId: enrollment.id } },
+      },
     });
     if (!session) return res.status(404).json({ error: 'Session not found' }) as any;
 

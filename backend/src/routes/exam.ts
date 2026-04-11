@@ -100,7 +100,11 @@ router.post('/:courseId/submit', authenticate, async (req: Request, res: Respons
       }
     }
 
-    res.json({ score, passed, correct, total: questions.length, results, autoSubmitted });
+    // Build correctAnswers map for frontend per-question breakdown
+    const correctAnswers: Record<string, number> = {};
+    questions.forEach(q => { correctAnswers[q.id] = q.correctIndex; });
+
+    res.json({ score, passed, correct, total: questions.length, results, autoSubmitted, correctAnswers });
   } catch (err) { console.error(err); res.status(500).json({ error: 'Failed to submit exam' }); }
 });
 

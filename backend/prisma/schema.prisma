@@ -96,13 +96,14 @@ model Course {
 }
 
 model Session {
-  id        String   @id @default(uuid())
-  courseId  String
-  title     String
-  order     Int
-  content   Json
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id         String   @id @default(uuid())
+  courseId   String
+  title      String
+  order      Int
+  content    Json
+  youtubeUrl String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
   course   Course            @relation(fields: [courseId], references: [id], onDelete: Cascade)
   quiz     Quiz?

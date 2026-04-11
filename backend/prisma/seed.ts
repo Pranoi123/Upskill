@@ -69,6 +69,7 @@ async function main() {
   const sessions = [
     {
       id: 'sess-web-1', courseId: 'course-web-fund-1', title: 'Introduction to HTML5', order: 1,
+      youtubeUrl: 'https://www.youtube.com/watch?v=UB1O30fR-EE',
       content: [
         { type: 'text', value: '# Introduction to HTML5\n\nHTML (HyperText Markup Language) is the foundation of every web page. In this session, we cover semantic HTML5 elements.' },
         { type: 'code', language: 'html', value: '<!DOCTYPE html>\n<html lang="en">\n<head>\n  <meta charset="UTF-8">\n  <title>My First Page</title>\n</head>\n<body>\n  <header>\n    <nav>...</nav>\n  </header>\n  <main>\n    <article>\n      <h1>Hello World</h1>\n      <p>This is a paragraph.</p>\n    </article>\n  </main>\n  <footer>...</footer>\n</body>\n</html>' },
@@ -77,6 +78,7 @@ async function main() {
     },
     {
       id: 'sess-web-2', courseId: 'course-web-fund-1', title: 'CSS Flexbox & Grid', order: 2,
+      youtubeUrl: 'https://www.youtube.com/watch?v=phWxA89Dy94',
       content: [
         { type: 'text', value: '# CSS Flexbox & Grid\n\nModern CSS layout is driven by Flexbox and Grid. Here\'s how to use them.' },
         { type: 'code', language: 'css', value: '.container {\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n  gap: 1rem;\n}\n\n.grid-layout {\n  display: grid;\n  grid-template-columns: repeat(3, 1fr);\n  gap: 1.5rem;\n}' },

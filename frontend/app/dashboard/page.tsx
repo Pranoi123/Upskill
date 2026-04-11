@@ -1,41 +1,52 @@
 "use client";
 
+import { Suspense, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import { DashboardStats } from "@/components/dashboard/DashboardStats";
-import { CourseProgress } from "@/components/dashboard/CourseProgress";
-import { GamificationCard } from "@/components/dashboard/GamificationCard";
-import { RecommendedCourses } from "@/components/dashboard/RecommendedCourses";
-import { useDashboardData } from "@/lib/DashboardContext";
+import { CareerGoalAssistant } from "@/components/dashboard/CareerGoalAssistant";
+import { LearningDomainsSection } from "@/components/dashboard/LearningDomainsSection";
+import { useSkillUpProgress } from "@/lib/useSkillUpProgress";
 import { Loader2 } from "lucide-react";
+import type { DomainCatalogEntry } from "@/components/dashboard/domainCatalog";
 
-export default function DashboardPage() {
-  const { data, loading } = useDashboardData();
+function DashboardHomeInner() {
+  const router = useRouter();
+  const { progress } = useSkillUpProgress();
 
-  if (loading || !data) {
-    return (
-      <div className="flex items-center justify-center py-24">
-        <Loader2 className="animate-spin text-primary w-10 h-10" />
-      </div>
-    );
-  }
+  const onCareerDomain = useCallback(
+    (domainId: DomainCatalogEntry["id"]) => {
+      router.replace(`/dashboard?domain=${domainId}`, { scroll: false });
+    },
+    [router]
+  );
 
   return (
     <div className="space-y-8">
       <DashboardStats
-        streak={data.streak}
-        coursesCount={data.courses.length}
-        certificatesCount={data.certificates.length}
+        streak={progress.streak}
+        activeSubcourses={progress.activeCourses}
+        lessonsCompleted={progress.modulesCompleted}
+        certificatesCount={progress.certificatesCount}
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2 space-y-8 flex flex-col">
-          <CourseProgress courses={data.courses} />
-        </div>
-        <div className="space-y-8 flex flex-col">
-          <GamificationCard badges={data.badges} />
-        </div>
-      </div>
-
-      <RecommendedCourses recommendations={data.recommended} />
+      <CareerGoalAssistant onDomainSelect={onCareerDomain} />
+      <LearningDomainsSection />
     </div>
+  );
+}
+
+function DashboardFallback() {
+  return (
+    <div className="flex items-center justify-center py-24">
+      <Loader2 className="animate-spin text-primary w-10 h-10" />
+    </div>
+  );
+}
+
+export default function DashboardPage() {
+  return (
+    <Suspense fallback={<DashboardFallback />}>
+      <DashboardHomeInner />
+    </Suspense>
   );
 }

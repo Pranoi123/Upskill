@@ -1,5 +1,4 @@
 import React from "react";
-import { cva, type VariantProps } from "class-variance-authority";
 
 // If class-variance-authority and clsx aren't installed, we can just use template literals.
 // For now, let's build a simple extensible button using tailwind classes directly.

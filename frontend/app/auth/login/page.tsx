@@ -33,7 +33,7 @@ export default function LoginPage() {
         router.push("/dashboard");
         router.refresh();
       }
-    } catch (err) {
+    } catch {
       toast.error("Something went wrong");
     } finally {
       setLoading(false);
@@ -92,7 +92,7 @@ export default function LoginPage() {
       </CardContent>
       <CardFooter className="flex justify-center">
         <p className="text-sm text-muted-foreground">
-          Don't have an account? <Link href="/auth/signup" className="text-primary hover:underline font-medium">Sign up</Link>
+          Do not have an account? <Link href="/auth/signup" className="text-primary hover:underline font-medium">Sign up</Link>
         </p>
       </CardFooter>
     </Card>

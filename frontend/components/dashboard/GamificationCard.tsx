@@ -22,7 +22,7 @@ export function GamificationCard({ badges }: { badges: BadgeData[] }) {
         {badges.length === 0 ? (
           <div className="flex flex-col items-center justify-center text-center py-8 text-white/40">
             <ShieldAlert size={48} className="mb-4 opacity-50" />
-            <p>You haven't earned any badges yet.</p>
+            <p>You have not earned any badges yet.</p>
             <p className="text-sm mt-1">Keep learning to unlock achievements!</p>
           </div>
         ) : (

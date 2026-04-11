@@ -1,6 +1,12 @@
 /**
  * Lesson summaries, quizzes, and flashcards for subcourse detail (client-only).
+ * Always returns valid content: prefers the generated map, then falls back to lesson/catalog titles.
+ * Every lesson quiz is exactly **5** MCQs (pads shorter maps).
  */
+
+import { ENRICHMENT_BY_SLUG_LESSON } from "./subcourseLessonEnrichmentMap.generated";
+import { getVideoLessonsForSlug } from "@/lib/subcourseVideoLessonsCatalog";
+import { getSubcourseDetailBySlug } from "@/lib/subcourseDetailCatalog";
 
 export type QuizQuestion = {
   id: string;
@@ -20,20 +26,54 @@ export type LessonEnrichment = {
   flashcards: Flashcard[];
 };
 
-const genericWrong: [string, string, string] = [
-  "Skip hands-on practice entirely",
-  "Memorize names without understanding use cases",
-  "Ignore prerequisites and context from earlier lessons",
-];
+const LESSON_QUIZ_COUNT = 5;
 
-function fiveQuiz(topic: string, courseTitle: string): QuizQuestion[] {
-  const w = genericWrong;
-  return [
+function normalizeOptions(q: QuizQuestion): QuizQuestion {
+  const o = q.options;
+  return {
+    ...q,
+    options: [String(o[0]), String(o[1]), String(o[2]), String(o[3])],
+  };
+}
+
+function padQuizToFive(quiz: QuizQuestion[], lessonTitle: string, courseTitle: string): QuizQuestion[] {
+  const base = quiz.map(normalizeOptions);
+  if (base.length >= LESSON_QUIZ_COUNT) return base.slice(0, LESSON_QUIZ_COUNT);
+  const out = [...base];
+  let n = base.length;
+  while (out.length < LESSON_QUIZ_COUNT) {
+    n += 1;
+    out.push({
+      id: `q${n}`,
+      question:
+        n === 5
+          ? `After “${lessonTitle}”, what best locks in learning for ${courseTitle}?`
+          : `Checkpoint ${n} for “${lessonTitle}”: what indicates you are ready to move on?`,
+      options: [
+        "You can explain the idea briefly and reproduce one small end-to-end check",
+        "You only finished watching without practice",
+        "You avoided notes entirely",
+        "You assume every project matches the demo exactly",
+      ],
+      correctIndex: 0,
+    });
+  }
+  return out.slice(0, LESSON_QUIZ_COUNT);
+}
+
+function buildFallbackEnrichment(lessonTitle: string, courseTitle: string): LessonEnrichment {
+  const topic = lessonTitle;
+  const w: [string, string, string] = [
+    "Skip hands-on practice for this topic",
+    "Memorize jargon without applying it",
+    "Ignore how this lesson connects to the next",
+  ];
+  const quizRaw: QuizQuestion[] = [
     {
       id: "q1",
-      question: `Which outcome best matches the focus of “${topic}” in ${courseTitle}?`,
+      question: `Which outcome matches “${topic}” in ${courseTitle}?`,
       options: [
-        `Apply core ideas from “${topic}” to realistic tasks and checks`,
+        `Apply the core ideas from “${topic}” to a small realistic check`,
         w[0],
         w[1],
         w[2],
@@ -42,95 +82,84 @@ function fiveQuiz(topic: string, courseTitle: string): QuizQuestion[] {
     },
     {
       id: "q2",
-      question: `Before moving past “${topic}”, what should you verify?`,
+      question: `Before leaving “${topic}”, what should you verify?`,
       options: [
-        "You can explain the idea in one sentence and use it in a tiny example",
-        "You watched at 2× speed without pausing",
-        "You copied notes without running anything",
-        "You skipped review questions",
+        "You can explain the workflow in one minute with a tiny example",
+        "You only increased playback speed",
+        "You avoided notes entirely",
+        "You assumed every project matches the demo",
       ],
       correctIndex: 0,
     },
     {
       id: "q3",
-      question: `In professional practice, “${topic}” is most often associated with:`,
+      question: `What is the best review move after “${topic}”?`,
       options: [
-        "Clear definitions, constraints, and measurable signals",
-        "Random trial without feedback",
-        "Avoiding documentation",
-        "One-size-fits-all answers for every project",
+        "Short recall plus one applied micro-task from the lesson",
+        "Immediately jump to unrelated topics",
+        "Delete notes to test memory once",
+        "Avoid revisiting for a month",
       ],
       correctIndex: 0,
     },
     {
       id: "q4",
-      question: `A common pitfall when learning “${topic}” is:`,
+      question: `When applying “${topic}” at work, what should you clarify first?`,
       options: [
-        "Treating examples as recipes without understanding when they apply",
-        "Re-reading the definition slowly",
-        "Taking short notes after each segment",
-        "Mapping terms to your own mini examples",
+        "Inputs, constraints, and the definition of done",
+        "Only the IDE theme",
+        "The instructor’s microphone",
+        "Video like counts",
       ],
       correctIndex: 0,
     },
     {
       id: "q5",
-      question: `After “${topic}”, what is the best next step?`,
+      question: `What makes progress on “${topic}” durable inside ${courseTitle}?`,
       options: [
-        "Consolidate with a 5-minute recall + one applied micro-task",
-        "Immediately jump to unrelated topics",
-        "Delete notes to rely on memory alone",
-        "Avoid spaced review for a month",
+        "Spaced recall plus one tiny applied repeat within a few days",
+        "Never revisiting the lesson",
+        "Only rewatching at higher speed",
+        "Copying code without running it",
       ],
       correctIndex: 0,
     },
   ];
-}
-
-function eightFlashcards(topic: string, courseTitle: string): Flashcard[] {
-  return [
-    {
-      front: `${topic} — definition cue`,
-      back: `Core idea in ${courseTitle}: what problem it solves and when it applies.`,
-    },
-    {
-      front: `${topic} — signal / metric`,
-      back: "What you measure or observe to know you are on track.",
-    },
-    {
-      front: `${topic} — prerequisite`,
-      back: "What you should already understand before going deeper.",
-    },
-    {
-      front: `${topic} — common mistake`,
-      back: "A typical trap learners hit; know how to recognize and avoid it.",
-    },
-    {
-      front: `${topic} — one-line workflow`,
-      back: "Ordered steps from inputs → process → outputs for this lesson.",
-    },
-    {
-      front: `${topic} — interview cue`,
-      back: "Concise answer you could give in a technical conversation.",
-    },
-    {
-      front: `${topic} — command / pattern`,
-      back: "Reusable pattern, API, or structure worth memorizing.",
-    },
-    {
-      front: `${topic} — review trigger`,
-      back: "When to revisit this lesson during a real project.",
-    },
-  ];
-}
-
-export function getLessonEnrichment(
-  lessonTitle: string,
-  courseTitle: string
-): LessonEnrichment {
   return {
-    summary: `“${lessonTitle}” anchors practical skills inside ${courseTitle}: definitions, workflows, and checks you can reuse on the job.`,
-    quiz: fiveQuiz(lessonTitle, courseTitle),
-    flashcards: eightFlashcards(lessonTitle, courseTitle),
+    summary: `“${topic}” in ${courseTitle}: five quick checks aligned to this fixed video before you move on.`,
+    quiz: quizRaw.map(normalizeOptions),
+    flashcards: [
+      { front: `${topic} — focus`, back: `What this fixed-video segment covers inside ${courseTitle}.` },
+      { front: `${topic} — checkpoint`, back: "One tiny exercise that proves you understood the segment." },
+      { front: `${topic} — connects to`, back: "How this lesson sets up the next step in the path." },
+      { front: `${topic} — pitfall`, back: "Copying demos without adapting constraints to your task." },
+    ],
   };
 }
+
+/**
+ * Resolved enrichment for a slug + lesson id. Never throws; uses catalog/video titles for fallback.
+ * Quiz length is always {@link LESSON_QUIZ_COUNT}.
+ */
+export function getLessonEnrichment(slug: string, lessonId: string): LessonEnrichment {
+  const key = `${slug}::${lessonId}`;
+  const hit = ENRICHMENT_BY_SLUG_LESSON[key];
+  const lessons = getVideoLessonsForSlug(slug);
+  const lesson = lessons.find((l) => l.id === lessonId);
+  const detail = getSubcourseDetailBySlug(slug);
+  const lessonTitle = lesson?.title ?? lessonId;
+  const courseTitle = detail?.title ?? slug.replace(/-/g, " ");
+
+  if (hit) {
+    const padded = padQuizToFive(hit.quiz as QuizQuestion[], lessonTitle, courseTitle);
+    return {
+      summary: hit.summary,
+      quiz: padded,
+      flashcards: hit.flashcards.map((f) => ({ ...f })),
+    };
+  }
+
+  return buildFallbackEnrichment(lessonTitle, courseTitle);
+}
+
+export { LESSON_QUIZ_COUNT };

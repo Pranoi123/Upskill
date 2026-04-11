@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, Layers } from "lucide-react";
+import { BookOpen, Layers, Medal } from "lucide-react";
 import type { VideoLessonConfig } from "@/lib/subcourseVideoLessonsCatalog";
 
 type Props = {
@@ -16,12 +16,16 @@ type Props = {
   totalLessons: number;
   progressPct: number;
   allDone: boolean;
+  allLessonQuizzesDone: boolean;
+  masteryPassed: boolean;
+  masteryUnlocked: boolean;
   embedSrc: string | null;
   onEnroll: () => void;
   onContinue: () => void;
   onCompleteLesson: () => void;
   onStartQuiz: () => void;
   onViewFlashcards: () => void;
+  onOpenMastery: () => void;
 };
 
 export function SubcourseStickyLearningPanel({
@@ -37,12 +41,16 @@ export function SubcourseStickyLearningPanel({
   totalLessons,
   progressPct,
   allDone,
+  allLessonQuizzesDone,
+  masteryPassed,
+  masteryUnlocked,
   embedSrc,
   onEnroll,
   onContinue,
   onCompleteLesson,
   onStartQuiz,
   onViewFlashcards,
+  onOpenMastery,
 }: Props) {
   const canComplete = enrolled && activeLesson && !lessonComplete;
   const canQuiz =
@@ -100,7 +108,7 @@ export function SubcourseStickyLearningPanel({
             </div>
           </>
         ) : (
-          <div className="px-4 pb-4 text-sm text-white/45">Select a lesson from the curriculum.</div>
+          <div className="px-4 pb-4 text-sm text-white/45">Select a lesson from the roadmap.</div>
         )}
       </div>
 
@@ -140,7 +148,7 @@ export function SubcourseStickyLearningPanel({
               className="w-full flex items-center justify-center gap-2 rounded-lg border border-violet-500/35 bg-violet-500/10 py-2.5 text-sm font-medium text-violet-100 hover:bg-violet-500/15 disabled:opacity-35 disabled:cursor-not-allowed"
             >
               <Layers size={16} />
-              Start Quiz
+              Lesson quiz (5)
             </button>
             <button
               type="button"
@@ -151,6 +159,27 @@ export function SubcourseStickyLearningPanel({
               <BookOpen size={16} />
               View Flashcards
             </button>
+            {masteryUnlocked && (
+              <button
+                type="button"
+                disabled={masteryPassed}
+                onClick={onOpenMastery}
+                className="w-full flex items-center justify-center gap-2 rounded-lg border border-amber-500/35 bg-amber-500/10 py-2.5 text-sm font-medium text-amber-100 hover:bg-amber-500/15 disabled:opacity-45 disabled:cursor-not-allowed"
+              >
+                <Medal size={16} />
+                {masteryPassed ? "Mastery complete" : "Final mastery (5)"}
+              </button>
+            )}
+            {masteryPassed && (
+              <p className="text-[11px] text-emerald-300/90 text-center leading-relaxed">
+                Certificate and mastery badge unlocked for this subcourse.
+              </p>
+            )}
+            {!masteryUnlocked && allDone && !allLessonQuizzesDone && (
+              <p className="text-[11px] text-white/40 text-center">
+                Complete each lesson micro-quiz to unlock the final mastery quiz.
+              </p>
+            )}
           </>
         )}
       </div>

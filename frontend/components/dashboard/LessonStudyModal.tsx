@@ -2,31 +2,51 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { X } from "lucide-react";
-import { getLessonEnrichment, type QuizQuestion } from "@/lib/subcourseLessonEnrichment";
+import {
+  getLessonEnrichment,
+  LESSON_QUIZ_COUNT,
+  type QuizQuestion,
+} from "@/lib/subcourseLessonEnrichment";
 
 type Props = {
   open: boolean;
   /** Open directly to flashcards (e.g. from “View Flashcards”) */
   defaultStep?: "quiz" | "flashcards";
+  lessonSlug: string;
+  lessonId: string;
   lessonTitle: string;
   courseTitle: string;
   onClose: () => void;
-  /** Called once when quiz is submitted (any score); flashcards always follow in-modal */
+  /** Called once when quiz is submitted (any score); flashcards always follow */
   onQuizComplete: (score: number, outOf: number) => void;
 };
+
+function normalizeQuiz(q: QuizQuestion): QuizQuestion {
+  const o = q.options;
+  return {
+    ...q,
+    options: [o[0], o[1], o[2], o[3]],
+  };
+}
 
 export function LessonStudyModal({
   open,
   defaultStep = "quiz",
+  lessonSlug,
+  lessonId,
   lessonTitle,
   courseTitle,
   onClose,
   onQuizComplete,
 }: Props) {
-  const enrichment = useMemo(
-    () => getLessonEnrichment(lessonTitle, courseTitle),
-    [lessonTitle, courseTitle]
-  );
+  const enrichment = useMemo(() => {
+    const raw = getLessonEnrichment(lessonSlug, lessonId);
+    return {
+      summary: raw.summary,
+      quiz: raw.quiz.map(normalizeQuiz),
+      flashcards: raw.flashcards,
+    };
+  }, [lessonSlug, lessonId]);
 
   const [step, setStep] = useState<"quiz" | "flashcards">("quiz");
   const [answers, setAnswers] = useState<Record<string, number>>({});
@@ -39,7 +59,7 @@ export function LessonStudyModal({
     setAnswers({});
     setSubmitted(false);
     setFlashIndex(0);
-  }, [open, lessonTitle, defaultStep]);
+  }, [open, lessonSlug, lessonId, defaultStep]);
 
   const score = useMemo(() => {
     let s = 0;
@@ -47,19 +67,17 @@ export function LessonStudyModal({
       if (answers[q.id] === q.correctIndex) s += 1;
     });
     return s;
-  }, [submitted, answers, enrichment.quiz]);
+  }, [answers, enrichment.quiz]);
 
   const submitQuiz = () => {
-    setSubmitted(true);
     let s = 0;
     enrichment.quiz.forEach((q) => {
       if (answers[q.id] === q.correctIndex) s += 1;
     });
+    setSubmitted(true);
     onQuizComplete(s, enrichment.quiz.length);
-  };
-
-  const goToFlashcards = () => {
     setStep("flashcards");
+    setFlashIndex(0);
   };
 
   if (!open) return null;
@@ -75,7 +93,9 @@ export function LessonStudyModal({
       <div className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-white/10 bg-[#111827] shadow-2xl">
         <div className="sticky top-0 z-[1] flex items-center justify-between border-b border-white/10 bg-[#111827]/95 px-4 py-3 backdrop-blur">
           <h3 className="text-sm font-semibold text-white">
-            {step === "quiz" ? "Lesson quiz" : "Revision flashcards"}
+            {step === "quiz"
+              ? `Lesson quiz (${LESSON_QUIZ_COUNT} questions)`
+              : "Revision flashcards"}
           </h3>
           <button
             type="button"
@@ -89,51 +109,44 @@ export function LessonStudyModal({
         {step === "quiz" && (
           <div className="p-4 space-y-4">
             <p className="text-xs text-white/45">{lessonTitle}</p>
+            <p className="text-[11px] text-white/35 -mt-2">{courseTitle}</p>
+            <p className="text-xs text-white/55 border border-white/[0.06] rounded-lg p-2 bg-white/[0.02]">
+              {enrichment.summary}
+            </p>
             {enrichment.quiz.map((q) => (
               <QuizBlock
                 key={q.id}
                 q={q}
                 value={answers[q.id]}
-                disabled={submitted}
+                disabled={false}
                 onChange={(v) => setAnswers((a) => ({ ...a, [q.id]: v }))}
-                showCorrect={submitted}
+                showCorrect={false}
               />
             ))}
-            {!submitted ? (
-              <button
-                type="button"
-                onClick={submitQuiz}
-                className="w-full rounded-lg bg-[#7c3aed] py-2.5 text-sm font-semibold text-white hover:bg-[#6d28d9]"
-              >
-                Submit answers
-              </button>
-            ) : (
-              <div className="space-y-3">
-                <div className="rounded-lg border border-white/10 bg-white/[0.03] p-3 text-center">
-                  <p className="text-sm text-white/80">
-                    Score:{" "}
-                    <span className="font-bold text-violet-300">
-                      {score}/{enrichment.quiz.length}
-                    </span>
-                  </p>
-                  <p className="text-xs text-white/45 mt-1">
-                    Review flashcards next — generated for this lesson regardless of score.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={goToFlashcards}
-                  className="w-full rounded-lg border border-violet-500/40 bg-violet-500/10 py-2.5 text-sm font-semibold text-violet-100 hover:bg-violet-500/20"
-                >
-                  Continue to flashcards
-                </button>
-              </div>
-            )}
+            <button
+              type="button"
+              onClick={submitQuiz}
+              className="w-full rounded-lg bg-[#7c3aed] py-2.5 text-sm font-semibold text-white hover:bg-[#6d28d9]"
+            >
+              Submit — see score &amp; flashcards
+            </button>
           </div>
         )}
 
         {step === "flashcards" && (
           <div className="p-4">
+            {submitted && (
+              <div className="mb-4 rounded-xl border border-violet-500/30 bg-violet-500/10 px-4 py-3 text-center">
+                <p className="text-[10px] uppercase tracking-wider text-white/45">Your score</p>
+                <p className="text-2xl font-bold text-violet-100 tabular-nums mt-1">
+                  {score}
+                  <span className="text-lg text-white/40 font-semibold">
+                    {" "}
+                    / {enrichment.quiz.length}
+                  </span>
+                </p>
+              </div>
+            )}
             <p className="text-xs text-white/45 mb-3">{lessonTitle}</p>
             <div className="rounded-xl border border-white/10 bg-[#0b1020] p-4 min-h-[180px] flex flex-col justify-between">
               <div>
@@ -168,6 +181,13 @@ export function LessonStudyModal({
                 Next
               </button>
             </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-full mt-4 rounded-lg border border-white/12 py-2 text-sm text-white/85 hover:bg-white/[0.05]"
+            >
+              Done
+            </button>
           </div>
         )}
       </div>

@@ -11,9 +11,9 @@ import { RecommendedCourseData } from "@/components/dashboard/RecommendedCourses
 export interface DashboardData {
   courses: CourseProgressData[];
   badges: BadgeData[];
-  certificates: any[];
+  certificates: { courseId: string; certId: string }[];
   recommended: RecommendedCourseData[];
-  streak: any;
+  streak: { currentStreak: number; longestStreak: number } | null;
 }
 
 interface DashboardContextType {
@@ -31,7 +31,7 @@ export function useDashboardData() {
 }
 
 export function DashboardProvider({ children }: { children: React.ReactNode }) {
-  const { data: session, status } = useSession();
+  const { status } = useSession();
   const router = useRouter();
   const axiosAuth = useAxiosAuth();
 

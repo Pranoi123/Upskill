@@ -2,13 +2,7 @@
 
 import React, { useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import {
-  X,
-  BarChart3,
-  BookOpen,
-  Trophy,
-  Sparkles,
-} from "lucide-react";
+import { X, BarChart3, Trophy } from "lucide-react";
 
 interface NavItem {
   id: string;
@@ -20,32 +14,18 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   {
-    id: "stats",
-    label: "Dashboard Stats",
+    id: "dashboard",
+    label: "Dashboard",
     href: "/dashboard",
     icon: <BarChart3 size={20} />,
-    description: "Streaks, courses & certificates",
-  },
-  {
-    id: "courses",
-    label: "Course Progress",
-    href: "/dashboard/courses",
-    icon: <BookOpen size={20} />,
-    description: "Your active learning paths",
+    description: "Stats, domains & lesson preview",
   },
   {
     id: "achievements",
     label: "Achievements",
     href: "/dashboard/achievements",
     icon: <Trophy size={20} />,
-    description: "Badges & gamification",
-  },
-  {
-    id: "recommended",
-    label: "Recommended",
-    href: "/dashboard/recommended",
-    icon: <Sparkles size={20} />,
-    description: "Courses picked for you",
+    description: "Badges & certificates",
   },
 ];
 
@@ -59,13 +39,9 @@ export function DashboardSidebar({ isOpen, onClose }: DashboardSidebarProps) {
   const router = useRouter();
   const sidebarRef = useRef<HTMLDivElement>(null);
 
-  // Close on click outside
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
-      if (
-        sidebarRef.current &&
-        !sidebarRef.current.contains(e.target as Node)
-      ) {
+      if (sidebarRef.current && !sidebarRef.current.contains(e.target as Node)) {
         onClose();
       }
     }
@@ -75,7 +51,6 @@ export function DashboardSidebar({ isOpen, onClose }: DashboardSidebarProps) {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [isOpen, onClose]);
 
-  // Close on Escape
   useEffect(() => {
     function handleEsc(e: KeyboardEvent) {
       if (e.key === "Escape") onClose();
@@ -91,7 +66,6 @@ export function DashboardSidebar({ isOpen, onClose }: DashboardSidebarProps) {
 
   return (
     <>
-      {/* Backdrop */}
       <div
         className={`
           fixed inset-0 z-40
@@ -101,7 +75,6 @@ export function DashboardSidebar({ isOpen, onClose }: DashboardSidebarProps) {
         `}
       />
 
-      {/* Sidebar Panel */}
       <div
         ref={sidebarRef}
         className={`
@@ -114,7 +87,6 @@ export function DashboardSidebar({ isOpen, onClose }: DashboardSidebarProps) {
           ${isOpen ? "translate-x-0" : "-translate-x-full"}
         `}
       >
-        {/* Sidebar Header */}
         <div className="px-6 py-6 border-b border-white/10">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
@@ -136,7 +108,6 @@ export function DashboardSidebar({ isOpen, onClose }: DashboardSidebarProps) {
           </div>
         </div>
 
-        {/* Nav Items */}
         <nav className="px-3 py-4 space-y-1">
           <p className="px-3 pb-2 text-[11px] font-semibold text-white/30 uppercase tracking-widest">
             Sections
@@ -192,7 +163,6 @@ export function DashboardSidebar({ isOpen, onClose }: DashboardSidebarProps) {
           })}
         </nav>
 
-        {/* Bottom accent line */}
         <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-primary/30 to-transparent" />
       </div>
     </>

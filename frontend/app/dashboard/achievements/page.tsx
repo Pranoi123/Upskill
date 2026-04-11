@@ -1,28 +1,23 @@
 "use client";
 
 import { GamificationCard } from "@/components/dashboard/GamificationCard";
-import { useDashboardData } from "@/lib/DashboardContext";
-import { Loader2 } from "lucide-react";
+import { CertificatesEarnedCard } from "@/components/dashboard/CertificatesEarnedCard";
+import { useSkillUpProgress } from "@/lib/useSkillUpProgress";
 
 export default function AchievementsPage() {
-  const { data, loading } = useDashboardData();
-
-  if (loading || !data) {
-    return (
-      <div className="flex items-center justify-center py-24">
-        <Loader2 className="animate-spin text-primary w-10 h-10" />
-      </div>
-    );
-  }
+  const { progress } = useSkillUpProgress();
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div>
-        <h2 className="text-2xl font-bold text-white tracking-tight">Your Achievements</h2>
-        <p className="text-white/50 mt-1 text-sm">Badges and milestones you&apos;ve earned on your learning journey.</p>
+        <h2 className="text-2xl font-bold text-white tracking-tight">Achievements</h2>
+        <p className="text-white/50 mt-1 text-sm">
+          Badges and certificates earned through local mastery quizzes (no server sync).
+        </p>
       </div>
-      <div className="max-w-md">
-        <GamificationCard badges={data.badges} />
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 max-w-4xl">
+        <GamificationCard badges={progress.badges} />
+        <CertificatesEarnedCard certificates={progress.certificates} />
       </div>
     </div>
   );

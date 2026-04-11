@@ -52,8 +52,11 @@ export default function SignupPage() {
         router.refresh();
       }
 
-    } catch (err: any) {
-      toast.error(err.response?.data?.error || "Registration failed");
+    } catch (err: unknown) {
+      const msg = axios.isAxiosError(err)
+        ? (err.response?.data as { error?: string } | undefined)?.error
+        : undefined;
+      toast.error(msg || "Registration failed");
     } finally {
       setLoading(false);
     }

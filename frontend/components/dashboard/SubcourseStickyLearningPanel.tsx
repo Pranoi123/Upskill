@@ -6,6 +6,7 @@ import type { VideoLessonConfig } from "@/lib/subcourseVideoLessonsCatalog";
 type Props = {
   courseTitle: string;
   activeLesson: VideoLessonConfig | null;
+  /** Used only when there is no embed URL (fallback thumbnail). */
   previewImageSrc: string;
   onPreviewImageError: () => void;
   summary: string;
@@ -58,60 +59,67 @@ export function SubcourseStickyLearningPanel({
   const canFlash = enrolled && activeLesson && quizDoneForActive;
 
   return (
-    <div className="space-y-4">
-      <div className="rounded-xl border border-white/[0.08] bg-[#111827]/90 backdrop-blur-md p-4 shadow-lg shadow-black/30">
-        <p className="text-[10px] font-semibold uppercase tracking-wider text-white/40 mb-2">
-          Course progress
-        </p>
-        <div className="flex items-baseline justify-between gap-2 mb-2">
-          <span className="text-sm text-white/70">
-            {completedCount} of {totalLessons} lessons completed
-          </span>
-          <span className="text-sm font-bold text-violet-300 tabular-nums">{progressPct}%</span>
-        </div>
-        <div className="h-2 w-full rounded-full bg-white/10 overflow-hidden">
-          <div
-            className="h-full rounded-full bg-gradient-to-r from-[#7c3aed] to-[#a855f7] transition-all duration-700"
-            style={{ width: `${progressPct}%` }}
-          />
-        </div>
-      </div>
-
+    <div className="flex flex-col gap-4">
+      {/* CARD 1 — progress + single preview + lesson text */}
       <div className="rounded-xl border border-white/[0.08] bg-[#111827]/90 backdrop-blur-md overflow-hidden shadow-lg shadow-black/30">
-        <p className="text-[10px] font-semibold uppercase tracking-wider text-white/40 px-4 pt-4 mb-2">
-          Live preview
-        </p>
-        {activeLesson ? (
-          <>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={previewImageSrc}
-              alt=""
-              className="h-20 w-full object-cover border-b border-white/[0.06]"
-              onError={onPreviewImageError}
+        <div className="p-4 border-b border-white/[0.06]">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-white/40 mb-2">
+            Course progress
+          </p>
+          <div className="flex items-baseline justify-between gap-2 mb-2">
+            <span className="text-sm text-white/70">
+              {completedCount} of {totalLessons} lessons completed
+            </span>
+            <span className="text-sm font-bold text-violet-300 tabular-nums">{progressPct}%</span>
+          </div>
+          <div className="h-2 w-full rounded-full bg-white/10 overflow-hidden">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-[#7c3aed] to-[#a855f7] transition-all duration-700"
+              style={{ width: `${progressPct}%` }}
             />
-            {embedSrc && (
-              <div className="aspect-video w-full bg-black">
-                <iframe
-                  src={embedSrc}
-                  title={activeLesson.title}
-                  className="h-full w-full"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                  allowFullScreen
-                />
+          </div>
+        </div>
+
+        <div className="px-4 pt-3 pb-4">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-white/40 mb-2">
+            Lesson preview
+          </p>
+
+          {activeLesson ? (
+            <>
+              <div className="relative w-full max-h-[min(220px,38vh)] overflow-hidden rounded-lg border border-white/[0.06] bg-black/80 ring-1 ring-white/[0.04]">
+                <div className="relative w-full pb-[56.25%]">
+                  {embedSrc ? (
+                    <iframe
+                      src={embedSrc}
+                      title={activeLesson.title}
+                      className="absolute inset-0 h-full w-full border-0"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                      allowFullScreen
+                    />
+                  ) : (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={previewImageSrc}
+                      alt=""
+                      className="absolute inset-0 h-full w-full object-cover"
+                      onError={onPreviewImageError}
+                    />
+                  )}
+                </div>
               </div>
-            )}
-            <div className="p-4 border-t border-white/[0.06]">
-              <p className="text-sm font-semibold text-white leading-snug">{activeLesson.title}</p>
+
+              <p className="text-sm font-semibold text-white leading-snug mt-4">{activeLesson.title}</p>
               <p className="text-xs text-white/50 mt-1.5 leading-relaxed">{summary}</p>
               <p className="text-[11px] text-white/35 mt-2">{courseTitle}</p>
-            </div>
-          </>
-        ) : (
-          <div className="px-4 pb-4 text-sm text-white/45">Select a lesson from the roadmap.</div>
-        )}
+            </>
+          ) : (
+            <div className="text-sm text-white/45 py-2">Select a lesson from the roadmap.</div>
+          )}
+        </div>
       </div>
 
+      {/* CARD 2 — actions directly under preview (always visible without scrolling past duplicate media) */}
       <div className="rounded-xl border border-white/[0.08] bg-[#111827]/90 backdrop-blur-md p-4 space-y-2 shadow-lg shadow-black/30">
         <p className="text-[10px] font-semibold uppercase tracking-wider text-white/40 mb-1">
           Actions

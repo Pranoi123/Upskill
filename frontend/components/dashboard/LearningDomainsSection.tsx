@@ -1,19 +1,35 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ChevronDown } from "lucide-react";
-import { DOMAIN_CATALOG, type DomainCatalogEntry } from "@/components/dashboard/domainCatalog";
+import {
+  DOMAIN_CATALOG,
+  writeSelectedDomainId,
+  readSelectedDomainId,
+  type DomainCatalogEntry,
+} from "@/components/dashboard/domainCatalog";
+import { useSkillUpProgress } from "@/lib/useSkillUpProgress";
 
 export function LearningDomainsSection() {
   const searchParams = useSearchParams();
   const [expanded, setExpanded] = useState<DomainCatalogEntry["id"] | null>(null);
+  const { progress } = useSkillUpProgress();
+  const hydratedDomain = useRef(false);
 
   const syncFromUrl = useCallback(() => {
     const d = searchParams.get("domain");
     if (d === "aiml" || d === "cloud" || d === "data" || d === "cyber") {
       setExpanded(d);
+      writeSelectedDomainId(d);
+      hydratedDomain.current = true;
+      return;
+    }
+    if (!hydratedDomain.current) {
+      const saved = readSelectedDomainId();
+      if (saved) setExpanded(saved);
+      hydratedDomain.current = true;
     }
   }, [searchParams]);
 
@@ -42,7 +58,13 @@ export function LearningDomainsSection() {
             >
               <button
                 type="button"
-                onClick={() => setExpanded((e) => (e === domain.id ? null : domain.id))}
+                onClick={() =>
+                  setExpanded((e) => {
+                    const next = e === domain.id ? null : domain.id;
+                    if (next) writeSelectedDomainId(next);
+                    return next;
+                  })
+                }
                 className="w-full flex items-stretch text-left gap-0"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -69,18 +91,36 @@ export function LearningDomainsSection() {
                     Subcourses
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {domain.subcourses.map((sub) => (
-                      <Link
-                        key={sub.slug}
-                        href={`/dashboard/courses/${sub.slug}`}
-                        className="group text-left rounded-xl border border-white/[0.06] bg-white/[0.03] px-3 py-2.5 transition-colors hover:border-primary/35 hover:bg-primary/5"
-                      >
-                        <p className="text-sm font-semibold text-white group-hover:text-primary transition-colors">
-                          {sub.title}
-                        </p>
-                        <p className="text-[11px] text-white/45 mt-0.5 line-clamp-2">{sub.blurb}</p>
-                      </Link>
-                    ))}
+                    {domain.subcourses.map((sub) => {
+                      const row = progress.subcourses.find((s) => s.slug === sub.slug);
+                      const pct = row?.progressPct ?? 0;
+                      const done = row?.masteryPassed;
+                      return (
+                        <Link
+                          key={sub.slug}
+                          href={`/dashboard/courses/${sub.slug}`}
+                          className="group text-left rounded-xl border border-white/[0.06] bg-white/[0.03] px-3 py-2.5 transition-colors hover:border-primary/35 hover:bg-primary/5"
+                        >
+                          <p className="text-sm font-semibold text-white group-hover:text-primary transition-colors">
+                            {sub.title}
+                          </p>
+                          <p className="text-[11px] text-white/45 mt-0.5 line-clamp-2">{sub.blurb}</p>
+                          <div className="mt-2 flex items-center gap-2">
+                            <div className="h-1 flex-1 rounded-full bg-white/10 overflow-hidden">
+                              <div
+                                className={`h-full rounded-full transition-all ${
+                                  done ? "bg-emerald-500/80" : "bg-primary/80"
+                                }`}
+                                style={{ width: `${pct}%` }}
+                              />
+                            </div>
+                            <span className="text-[10px] tabular-nums text-white/40 shrink-0">
+                              {pct}%
+                            </span>
+                          </div>
+                        </Link>
+                      );
+                    })}
                   </div>
                 </div>
               )}

@@ -6,40 +6,13 @@ import { VIDEO_LESSONS_BY_SLUG } from "@/lib/subcourseVideoLessonsCatalog";
 import { DOMAIN_CATALOG, type DomainCatalogEntry } from "@/components/dashboard/domainCatalog";
 import { getSubcourseDetailBySlug } from "@/lib/subcourseDetailCatalog";
 import type { BadgeData } from "@/components/dashboard/GamificationCard";
+import { readSubcoursePersisted } from "@/lib/subcourseClientStorage";
 
-export const SUBCOURSE_STORAGE_PREFIX = "upskill-subcourse-";
+export { SUBCOURSE_STORAGE_PREFIX } from "@/lib/subcourseClientStorage";
 
 const ACTIVITY_KEY = "skillup-activity-days";
 const CERT_KEY = "skillup-certificates";
 const BADGE_KEY = "skillup-badges";
-
-export type SubcoursePersistedState = {
-  enrolled: boolean;
-  completed: Record<string, boolean>;
-  quizDone: Record<string, boolean>;
-  masteryPassed?: boolean;
-};
-
-function storageKey(slug: string) {
-  return `${SUBCOURSE_STORAGE_PREFIX}${slug}`;
-}
-
-function readRaw(slug: string): SubcoursePersistedState | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = localStorage.getItem(storageKey(slug));
-    if (!raw) return null;
-    const p = JSON.parse(raw) as SubcoursePersistedState;
-    return {
-      enrolled: !!p.enrolled,
-      completed: typeof p.completed === "object" && p.completed ? p.completed : {},
-      quizDone: typeof p.quizDone === "object" && p.quizDone ? p.quizDone : {},
-      masteryPassed: !!p.masteryPassed,
-    };
-  } catch {
-    return null;
-  }
-}
 
 function lessonIdsForSlug(slug: string): string[] {
   const list = VIDEO_LESSONS_BY_SLUG[slug];
@@ -178,6 +151,27 @@ export function computeLessonQuizStreak(): number {
   return streak;
 }
 
+/** Longest run of consecutive calendar days that include a lesson quiz submission. */
+export function computeLongestLessonQuizStreak(): number {
+  const days = readActivityDays();
+  if (days.size === 0) return 0;
+  const sorted = Array.from(days).sort();
+  let best = 1;
+  let cur = 1;
+  for (let i = 1; i < sorted.length; i++) {
+    const a = new Date(`${sorted[i - 1]}T12:00:00`);
+    const b = new Date(`${sorted[i]}T12:00:00`);
+    const diffDays = Math.round((b.getTime() - a.getTime()) / 86400000);
+    if (diffDays === 1) {
+      cur += 1;
+      best = Math.max(best, cur);
+    } else {
+      cur = 1;
+    }
+  }
+  return best;
+}
+
 export type DomainProgressRow = {
   domainId: DomainCatalogEntry["id"];
   title: string;
@@ -186,17 +180,33 @@ export type DomainProgressRow = {
   percent: number;
 };
 
+export type SubcourseProgressRow = {
+  slug: string;
+  title: string;
+  domainId: DomainCatalogEntry["id"];
+  progressPct: number;
+  masteryPassed: boolean;
+  enrolled: boolean;
+};
+
 export type SkillUpAggregatedProgress = {
   streak: number;
+  longestStreak: number;
   activeCourses: number;
   modulesCompleted: number;
   completedQuizzes: number;
+  /** Lesson rows with a stored quiz score (score/total). */
+  lessonQuizScoresCount: number;
+  /** Subcourses with final mastery quiz passed. */
+  completedSubcourses: number;
   certificates: CertificateRecord[];
   certificatesCount: number;
   badges: BadgeData[];
   domainProgress: DomainProgressRow[];
   /** All subcourse slugs with enrolled=true */
   startedSlugs: string[];
+  /** Per-subcourse progress for dashboards (includes not enrolled at 0%). */
+  subcourses: SubcourseProgressRow[];
 };
 
 export function aggregateSkillUpProgress(): SkillUpAggregatedProgress {
@@ -204,6 +214,8 @@ export function aggregateSkillUpProgress(): SkillUpAggregatedProgress {
   let activeCourses = 0;
   let modulesCompleted = 0;
   let completedQuizzes = 0;
+  let lessonQuizScoresCount = 0;
+  let completedSubcourses = 0;
   const startedSlugs: string[] = [];
 
   const perDomain: Record<string, { done: number; total: number }> = {};
@@ -220,8 +232,12 @@ export function aggregateSkillUpProgress(): SkillUpAggregatedProgress {
       perDomain[domainId].total += total;
     }
 
-    const p = readRaw(slug);
-    if (!p?.enrolled) continue;
+    const p = readSubcoursePersisted(slug);
+    const scores = p.quizScores ?? {};
+    lessonQuizScoresCount += Object.keys(scores).length;
+    if (p.masteryPassed) completedSubcourses += 1;
+
+    if (!p.enrolled) continue;
     startedSlugs.push(slug);
     activeCourses += 1;
 
@@ -248,6 +264,26 @@ export function aggregateSkillUpProgress(): SkillUpAggregatedProgress {
     };
   });
 
+  const subcourses: SubcourseProgressRow[] = [];
+  for (const d of DOMAIN_CATALOG) {
+    for (const sub of d.subcourses) {
+      const detail = getSubcourseDetailBySlug(sub.slug);
+      if (!detail) continue;
+      const st = readSubcoursePersisted(sub.slug);
+      const n = detail.sessions.length;
+      const done = detail.sessions.filter((s) => st.completed[s.id]).length;
+      const progressPct = n > 0 ? Math.round((done / n) * 100) : 0;
+      subcourses.push({
+        slug: sub.slug,
+        title: sub.title,
+        domainId: d.id,
+        progressPct,
+        masteryPassed: !!st.masteryPassed,
+        enrolled: !!st.enrolled,
+      });
+    }
+  }
+
   const certificates = readCertificates();
   const certCount = certificates.length;
 
@@ -259,14 +295,18 @@ export function aggregateSkillUpProgress(): SkillUpAggregatedProgress {
 
   return {
     streak: computeLessonQuizStreak(),
+    longestStreak: computeLongestLessonQuizStreak(),
     activeCourses,
     modulesCompleted,
     completedQuizzes,
+    lessonQuizScoresCount,
+    completedSubcourses,
     certificates,
     certificatesCount: certCount,
     badges,
     domainProgress,
     startedSlugs,
+    subcourses,
   };
 }
 

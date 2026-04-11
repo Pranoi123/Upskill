@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { X, Flame, BookOpen, Award, Layers, Trophy, Sparkles } from "lucide-react";
+import { X, Flame, BookOpen, Award, Layers, Trophy, Sparkles, TrendingUp } from "lucide-react";
 import type { SkillUpAggregatedProgress } from "@/lib/skillUpLocalProgress";
 
 type Props = {
@@ -39,8 +39,19 @@ export function ViewProgressModal({ open, onClose, progress }: Props) {
         </div>
 
         <div className="p-5 space-y-6">
-          <section className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <Metric icon={<Flame size={18} />} label="Streak" value={`${progress.streak} days`} accent="text-orange-300" />
+          <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+            <Metric
+              icon={<Flame size={18} />}
+              label="Streak"
+              value={`${progress.streak} days`}
+              accent="text-orange-300"
+            />
+            <Metric
+              icon={<TrendingUp size={18} />}
+              label="Best streak"
+              value={`${progress.longestStreak} days`}
+              accent="text-amber-200/90"
+            />
             <Metric icon={<BookOpen size={18} />} label="Active subcourses" value={`${progress.activeCourses}`} accent="text-sky-300" />
             <Metric icon={<Layers size={18} />} label="Lessons done" value={`${progress.modulesCompleted}`} accent="text-violet-300" />
             <Metric icon={<Award size={18} />} label="Certificates" value={`${progress.certificatesCount}`} accent="text-emerald-300" />
@@ -75,7 +86,9 @@ export function ViewProgressModal({ open, onClose, progress }: Props) {
             <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-4">
               <h3 className="text-xs font-semibold text-white/45 uppercase tracking-wider mb-2">Quizzes</h3>
               <p className="text-2xl font-bold text-white tabular-nums">{progress.completedQuizzes}</p>
-              <p className="text-[11px] text-white/40 mt-1">Lesson micro-quizzes completed across subcourses.</p>
+              <p className="text-[11px] text-white/40 mt-1">
+                Lesson micro-quizzes completed ({progress.lessonQuizScoresCount} with saved scores).
+              </p>
             </div>
             <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-4">
               <h3 className="text-xs font-semibold text-white/45 uppercase tracking-wider mb-2 flex items-center gap-1">

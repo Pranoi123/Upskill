@@ -1,13 +1,13 @@
 "use client";
 
-import React, { useState } from 'react';
-import Link from 'next/link';
-import { Card, CardContent, CardHeader, CardTitle } from '../ui/Card';
-import { Button } from '../ui/Button';
-import { PlayCircle, CheckCircle2, Download, Loader2 } from 'lucide-react';
-import { useAxiosAuth } from '@/lib/useAxiosAuth';
-import { useDashboardData } from '@/lib/DashboardContext';
-import toast from 'react-hot-toast';
+import React from "react";
+import Link from "next/link";
+import { Card, CardContent, CardHeader, CardTitle } from "../ui/Card";
+import { Button } from "../ui/Button";
+import { PlayCircle, CheckCircle2, Download } from "lucide-react";
+import { useDashboardData } from "@/lib/DashboardContext";
+import type { CertificateRecord } from "@/lib/skillUpLocalProgress";
+import { downloadCertificateHtml } from "@/lib/certificateHtmlExport";
 
 export interface CourseProgressData {
   courseId: string;
@@ -17,49 +17,35 @@ export interface CourseProgressData {
   completedSessions: number;
   progress: number;
   completedAt: string | null;
+  masteryPassed?: boolean;
 }
 
-function DownloadCertButton({ certId }: { certId: string }) {
-  const axiosAuth = useAxiosAuth();
-  const [downloading, setDownloading] = useState(false);
-
-  const handleDownload = async () => {
-    setDownloading(true);
-    try {
-      const res = await axiosAuth.get(`/api/certificates/download/${certId}`, {
-        responseType: 'blob',
-      });
-      const blob = new Blob([res.data], { type: 'application/pdf' });
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `skillup-certificate-${certId}.pdf`;
-      document.body.appendChild(a);
-      a.click();
-      window.URL.revokeObjectURL(url);
-      a.remove();
-    } catch {
-      toast.error('Failed to download certificate');
-    } finally {
-      setDownloading(false);
-    }
-  };
-
+function LocalCertDownload({ record }: { record: CertificateRecord }) {
+  const learner = record.learnerName?.trim() || "Learner";
   return (
     <button
-      onClick={handleDownload}
-      disabled={downloading}
-      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-600/30 transition-colors disabled:opacity-50"
+      type="button"
+      onClick={() =>
+        downloadCertificateHtml(
+          {
+            learnerName: learner,
+            subcourseTitle: record.courseTitle,
+            completedAt: record.earnedAt,
+          },
+          record.slug
+        )
+      }
+      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-600/30 transition-colors"
     >
-      {downloading ? <Loader2 size={12} className="animate-spin" /> : <Download size={12} />}
-      {downloading ? 'Downloading...' : 'Certificate'}
+      <Download size={12} />
+      Certificate
     </button>
   );
 }
 
 export function CourseProgress({ courses }: { courses: CourseProgressData[] }) {
   const { data } = useDashboardData();
-  const certificates = data?.certificates || [];
+  const certificates = data?.certificates ?? [];
 
   if (!courses || courses.length === 0) {
     return (
@@ -69,7 +55,9 @@ export function CourseProgress({ courses }: { courses: CourseProgressData[] }) {
             <PlayCircle size={32} />
           </div>
           <h3 className="text-xl font-bold text-white mb-2">No active courses</h3>
-          <p className="text-white/50 mb-6">You haven&apos;t started any courses yet. Check your recommendations below!</p>
+          <p className="text-white/50 mb-6">
+            You haven&apos;t started any courses yet. Check your recommendations below!
+          </p>
         </CardContent>
       </Card>
     );
@@ -78,16 +66,13 @@ export function CourseProgress({ courses }: { courses: CourseProgressData[] }) {
   return (
     <Card className="bg-white/5 border-white/10 glass">
       <CardHeader className="border-b border-white/10 pb-4">
-        <CardTitle className="text-xl font-bold flex items-center gap-2">
-          Your Learning Path
-        </CardTitle>
+        <CardTitle className="text-xl font-bold flex items-center gap-2">Your Learning Path</CardTitle>
       </CardHeader>
       <CardContent className="p-0">
         <div className="divide-y divide-white/5">
           {courses.map((course) => {
-            const cert = certificates.find(
-              (c: { courseId: string; certId: string }) => c.courseId === course.courseId
-            );
+            const cert = certificates.find((c) => c.slug === course.courseId);
+            const pathComplete = !!(course.completedAt || course.masteryPassed);
 
             return (
               <div key={course.courseId} className="p-6 transition hover:bg-white/[0.02]">
@@ -97,7 +82,7 @@ export function CourseProgress({ courses }: { courses: CourseProgressData[] }) {
                       <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-primary/20 text-primary border border-primary/20">
                         {course.courseSkill.name}
                       </span>
-                      {course.completedAt && (
+                      {pathComplete && (
                         <span className="flex items-center gap-1 text-xs font-medium text-emerald-400">
                           <CheckCircle2 size={12} />
                           Completed
@@ -105,16 +90,18 @@ export function CourseProgress({ courses }: { courses: CourseProgressData[] }) {
                       )}
                     </div>
                     <h3 className="text-lg font-bold text-white mb-1">{course.courseTitle}</h3>
-                    <p className="text-sm text-white/50">{course.completedSessions} of {course.totalSessions} modules completed</p>
+                    <p className="text-sm text-white/50">
+                      {course.completedSessions} of {course.totalSessions} modules completed
+                    </p>
                   </div>
-                  
+
                   <div className="w-full md:w-48">
                     <div className="flex justify-between text-xs text-white/70 mb-2">
                       <span>Progress</span>
                       <span>{course.progress}%</span>
                     </div>
                     <div className="h-2 w-full bg-white/10 rounded-full overflow-hidden">
-                      <div 
+                      <div
                         className="h-full bg-gradient-to-r from-primary to-primary/80 rounded-full transition-all duration-700 ease-out relative"
                         style={{ width: `${course.progress}%` }}
                       >
@@ -122,9 +109,8 @@ export function CourseProgress({ courses }: { courses: CourseProgressData[] }) {
                       </div>
                     </div>
 
-                    {/* Status badge + Certificate */}
                     <div className="flex items-center gap-2 mt-3">
-                      {course.completedAt ? (
+                      {pathComplete ? (
                         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-700/30 text-emerald-400 border border-emerald-500/20">
                           Completed
                         </span>
@@ -133,16 +119,14 @@ export function CourseProgress({ courses }: { courses: CourseProgressData[] }) {
                           In Progress
                         </span>
                       )}
-                      {course.completedAt && cert && (
-                        <DownloadCertButton certId={cert.certId} />
-                      )}
+                      {pathComplete && cert ? <LocalCertDownload record={cert} /> : null}
                     </div>
                   </div>
 
                   <div>
-                    <Link href={`/courses/${course.courseId}`}>
-                      <Button variant={course.completedAt ? "outline" : "gradient"} className="w-full md:w-auto h-10">
-                        {course.completedAt ? "Review" : "Continue"}
+                    <Link href={`/dashboard/courses/${course.courseId}`}>
+                      <Button variant={pathComplete ? "outline" : "gradient"} className="w-full md:w-auto h-10">
+                        {pathComplete ? "Review" : "Continue"}
                       </Button>
                     </Link>
                   </div>

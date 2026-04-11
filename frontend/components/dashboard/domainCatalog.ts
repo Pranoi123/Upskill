@@ -162,6 +162,27 @@ export const CAREER_ROLE_TO_DOMAIN_ID: Record<CareerRoleOption, DomainCatalogEnt
 };
 
 const ROLE_STORAGE_KEY = "skillup-career-role";
+const SELECTED_DOMAIN_KEY = "skillup-selected-domain";
+
+export function readSelectedDomainId(): DomainCatalogEntry["id"] | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = localStorage.getItem(SELECTED_DOMAIN_KEY);
+    if (raw === "aiml" || raw === "cloud" || raw === "data" || raw === "cyber") return raw;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeSelectedDomainId(id: DomainCatalogEntry["id"]) {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(SELECTED_DOMAIN_KEY, id);
+  } catch {
+    /* ignore */
+  }
+}
 
 export function readCareerRole(): CareerRoleOption | null {
   if (typeof window === "undefined") return null;

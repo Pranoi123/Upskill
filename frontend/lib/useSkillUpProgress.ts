@@ -11,14 +11,18 @@ export function useSkillUpProgress() {
     typeof window === "undefined"
       ? {
           streak: 0,
+          longestStreak: 0,
           activeCourses: 0,
           modulesCompleted: 0,
           completedQuizzes: 0,
+          lessonQuizScoresCount: 0,
+          completedSubcourses: 0,
           certificates: [],
           certificatesCount: 0,
           badges: [],
           domainProgress: [],
           startedSlugs: [],
+          subcourses: [],
         }
       : aggregateSkillUpProgress()
   );
@@ -30,7 +34,15 @@ export function useSkillUpProgress() {
   useEffect(() => {
     refresh();
     const onStorage = (e: StorageEvent) => {
-      if (e.key?.startsWith("upskill-subcourse-") || e.key === "skillup-activity-days") refresh();
+      if (
+        e.key?.startsWith("upskill-subcourse-") ||
+        e.key === "skillup-activity-days" ||
+        e.key === "skillup-certificates" ||
+        e.key === "skillup-badges" ||
+        e.key === "skillup-selected-domain" ||
+        e.key === "skillup-career-role"
+      )
+        refresh();
     };
     const onCustom = () => refresh();
     window.addEventListener("storage", onStorage);

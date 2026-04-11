@@ -10,6 +10,7 @@ import {
   type DomainCatalogEntry,
   readCareerRole,
   writeCareerRole,
+  writeSelectedDomainId,
 } from "@/components/dashboard/domainCatalog";
 
 type Props = {
@@ -27,6 +28,7 @@ export function CareerGoalAssistant({ onDomainSelect }: Props) {
   const applyRole = (role: CareerRoleOption) => {
     writeCareerRole(role);
     const domain = CAREER_ROLE_TO_DOMAIN_ID[role];
+    writeSelectedDomainId(domain);
     onDomainSelect?.(domain);
     toast.success(`Path aligned to ${domain} — subcourses opened below.`);
     setTimeout(() => {

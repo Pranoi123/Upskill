@@ -45,6 +45,9 @@ export function SubcourseWorkspace({ slug }: Props) {
   const [enrolled, setEnrolled] = useState(false);
   const [completed, setCompleted] = useState<Record<string, boolean>>({});
   const [quizDone, setQuizDone] = useState<Record<string, boolean>>({});
+  const [quizScores, setQuizScores] = useState<
+    Record<string, { score: number; total: number }>
+  >({});
   const [masteryPassed, setMasteryPassed] = useState(false);
   const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null);
 
@@ -66,6 +69,7 @@ export function SubcourseWorkspace({ slug }: Props) {
     setEnrolled(p.enrolled);
     setCompleted(p.completed);
     setQuizDone(p.quizDone);
+    setQuizScores(p.quizScores && Object.keys(p.quizScores).length > 0 ? p.quizScores : {});
     setMasteryPassed(!!p.masteryPassed);
     setHydrated(true);
   }, [course]);
@@ -140,7 +144,7 @@ export function SubcourseWorkspace({ slug }: Props) {
 
   const handleEnroll = () => {
     if (!course) return;
-    const next = { enrolled: true, completed, quizDone, masteryPassed };
+    const next = { enrolled: true, completed, quizDone, quizScores, masteryPassed };
     setEnrolled(true);
     persist(next);
     toast.success("You're enrolled. Pick up where the curriculum recommends.");
@@ -167,7 +171,7 @@ export function SubcourseWorkspace({ slug }: Props) {
     if (!course || !enrolled || !selectedLessonId) return;
     const nextCompleted = { ...completed, [selectedLessonId]: true };
     setCompleted(nextCompleted);
-    persist({ enrolled, completed: nextCompleted, quizDone, masteryPassed });
+    persist({ enrolled, completed: nextCompleted, quizDone, quizScores, masteryPassed });
     setStudyLessonId(selectedLessonId);
     setStudyDefaultStep("quiz");
     setStudyOpen(true);
@@ -176,8 +180,13 @@ export function SubcourseWorkspace({ slug }: Props) {
   const handleQuizComplete = (score: number, total: number) => {
     if (!studyLessonId || !course) return;
     const nextQuiz = { ...quizDone, [studyLessonId]: true };
+    const nextScores = {
+      ...quizScores,
+      [studyLessonId]: { score, total },
+    };
     setQuizDone(nextQuiz);
-    persist({ enrolled, completed, quizDone: nextQuiz, masteryPassed });
+    setQuizScores(nextScores);
+    persist({ enrolled, completed, quizDone: nextQuiz, quizScores: nextScores, masteryPassed });
     recordLessonQuizActivityDay();
     dispatchProgressUpdated();
     toast.success(`Score ${score}/${total} — flashcards up next.`);
@@ -192,7 +201,7 @@ export function SubcourseWorkspace({ slug }: Props) {
     if (!course) return;
     const earnedAt = new Date().toISOString();
     setMasteryPassed(true);
-    persist({ enrolled, completed, quizDone, masteryPassed: true });
+    persist({ enrolled, completed, quizDone, quizScores, masteryPassed: true });
     grantMasteryBadge(course.slug);
     writeCertificate({
       slug: course.slug,
@@ -328,9 +337,9 @@ export function SubcourseWorkspace({ slug }: Props) {
 
         <aside
           data-subcourse-panel
-          className="w-full shrink-0 lg:w-[380px] lg:max-w-[380px] lg:sticky lg:top-28 lg:self-start z-20"
+          className="w-full shrink-0 lg:w-[380px] lg:max-w-[380px] lg:sticky lg:top-28 lg:self-start z-20 min-h-0"
         >
-          <div className="space-y-4 lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto lg:pr-1 lg:pb-2 [scrollbar-gutter:stable]">
+          <div className="min-h-0">
             <SubcourseStickyLearningPanel
               courseTitle={course.title}
               activeLesson={activeLesson}

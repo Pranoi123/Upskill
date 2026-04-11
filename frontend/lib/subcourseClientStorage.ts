@@ -2,10 +2,14 @@
 
 export const SUBCOURSE_STORAGE_PREFIX = "upskill-subcourse-";
 
+export type LessonQuizScore = { score: number; total: number };
+
 export type SubcoursePersistedState = {
   enrolled: boolean;
   completed: Record<string, boolean>;
   quizDone: Record<string, boolean>;
+  /** Best recorded score per lesson (persists after refresh). */
+  quizScores?: Record<string, LessonQuizScore>;
   masteryPassed?: boolean;
 };
 
@@ -31,22 +35,38 @@ function migrateLegacyCompleted(completed: Record<string, boolean>): Record<stri
 
 export function readSubcoursePersisted(slug: string): SubcoursePersistedState {
   if (typeof window === "undefined") {
-    return { enrolled: false, completed: {}, quizDone: {}, masteryPassed: false };
+    return { enrolled: false, completed: {}, quizDone: {}, quizScores: {}, masteryPassed: false };
   }
   try {
     const raw = localStorage.getItem(storageKey(slug));
-    if (!raw) return { enrolled: false, completed: {}, quizDone: {}, masteryPassed: false };
+    if (!raw) return { enrolled: false, completed: {}, quizDone: {}, quizScores: {}, masteryPassed: false };
     const p = JSON.parse(raw) as SubcoursePersistedState;
+    const quizScoresRaw = (p as SubcoursePersistedState).quizScores;
+    const quizScores: Record<string, LessonQuizScore> = {};
+    if (quizScoresRaw && typeof quizScoresRaw === "object") {
+      for (const [k, v] of Object.entries(quizScoresRaw)) {
+        if (
+          v &&
+          typeof v === "object" &&
+          typeof (v as LessonQuizScore).score === "number" &&
+          typeof (v as LessonQuizScore).total === "number"
+        ) {
+          quizScores[k] = { score: (v as LessonQuizScore).score, total: (v as LessonQuizScore).total };
+        }
+      }
+    }
+
     return {
       enrolled: !!p.enrolled,
       completed: migrateLegacyCompleted(
         typeof p.completed === "object" && p.completed ? p.completed : {}
       ),
       quizDone: typeof p.quizDone === "object" && p.quizDone ? p.quizDone : {},
+      quizScores,
       masteryPassed: !!p.masteryPassed,
     };
   } catch {
-    return { enrolled: false, completed: {}, quizDone: {}, masteryPassed: false };
+    return { enrolled: false, completed: {}, quizDone: {}, quizScores: {}, masteryPassed: false };
   }
 }
 

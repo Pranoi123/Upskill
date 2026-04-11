@@ -138,13 +138,7 @@ async function main() {
     },
   });
 
-  // ML prereq: Python OOP
-  await prisma.skillPrereq.upsert({
-    where: { skillId_prereqId: { skillId: mlSkill.id, prereqId: pyOop.id } },
-    update: {},
-    create: { skillId: mlSkill.id, prereqId: pyOop.id },
-  });
-
+  // ML course has no prerequisites — it is standalone
   await prisma.course.upsert({
     where: { id: 'course-ml-1' },
     update: {},

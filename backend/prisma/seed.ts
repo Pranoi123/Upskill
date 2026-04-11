@@ -125,6 +125,104 @@ async function main() {
     await prisma.examQuestion.create({ data: eq }).catch(() => {});
   }
 
+  // ── Machine Learning Specialisation ──────────────────────────────────────
+  const mlSkill = await prisma.skill.upsert({
+    where: { id: 'skill-ml' },
+    update: {},
+    create: {
+      id: 'skill-ml',
+      name: 'Machine Learning',
+      description: 'Supervised, unsupervised learning & neural networks',
+      icon: '🤖',
+      color: '#a855f7',
+    },
+  });
+
+  // ML prereq: Python OOP
+  await prisma.skillPrereq.upsert({
+    where: { skillId_prereqId: { skillId: mlSkill.id, prereqId: pyOop.id } },
+    update: {},
+    create: { skillId: mlSkill.id, prereqId: pyOop.id },
+  });
+
+  await prisma.course.upsert({
+    where: { id: 'course-ml-1' },
+    update: {},
+    create: {
+      id: 'course-ml-1',
+      title: 'Machine Learning Specialisation',
+      description: 'Master the fundamentals of machine learning with Andrew Ng — from linear regression and gradient descent to neural networks and beyond.',
+      skillId: mlSkill.id,
+      difficulty: 'Intermediate',
+      duration: 240,
+      isPublished: true,
+    },
+  });
+
+  const mlSessions = [
+    {
+      id: 'sess-ml-1',
+      courseId: 'course-ml-1',
+      title: 'Supervised Learning & Linear Regression',
+      order: 1,
+      youtubeUrl: 'https://youtu.be/vStJoetOxJg?list=PLkDaE6sCZn6FNC6YRfRQc_FbeQrF8BwGI',
+      content: [
+        { type: 'text', value: '# Supervised Learning & Linear Regression\n\nIn this session, we explore the foundations of machine learning: supervised learning. You will learn how to train a linear regression model to predict continuous outcomes such as house prices.\n\n## What is Supervised Learning?\nSupervised learning involves training a model on labelled data — each training example comes with the correct answer. The model learns a mapping from input features (X) to output labels (y).\n\n## Linear Regression\nLinear regression models the relationship between a dependent variable y and one or more independent variables X using a straight line:\n\n  ŷ = wx + b\n\n- **w** (weight): slope of the line\n- **b** (bias): y-intercept\n\n## Cost Function (MSE)\nWe measure how well our model fits the data using the Mean Squared Error:\n\n  J(w, b) = (1/2m) Σ (ŷ⁽ⁱ⁾ - y⁽ⁱ⁾)²\n\nMinimising J(w, b) gives us the best-fitting line.' },
+        { type: 'code', language: 'python', value: 'import numpy as np\n\ndef compute_cost(X, y, w, b):\n    m = len(y)\n    predictions = X * w + b\n    cost = (1 / (2 * m)) * np.sum((predictions - y) ** 2)\n    return cost\n\nX_train = np.array([1.0, 2.0, 3.0, 4.0, 5.0])\ny_train = np.array([300, 500, 700, 900, 1100])\n\nw, b = 200, 100\nprint(f"Cost: {compute_cost(X_train, y_train, w, b):.2f}")' },
+        { type: 'text', value: '## Key Takeaways\n- Supervised learning requires labelled training data.\n- Linear regression predicts continuous values.\n- The cost function measures model error — we minimise it during training.' },
+      ],
+    },
+    {
+      id: 'sess-ml-2',
+      courseId: 'course-ml-1',
+      title: 'Gradient Descent & Model Training',
+      order: 2,
+      youtubeUrl: 'https://youtu.be/wiNXzydta4c?list=PLkDaE6sCZn6FNC6YRfRQc_FbeQrF8BwGI',
+      content: [
+        { type: 'text', value: '# Gradient Descent & Model Training\n\nGradient descent is the algorithm that trains your model — it iteratively updates the weights to minimise the cost function.\n\n## The Algorithm\nRepeat until convergence:\n\n  w := w - α · (∂J/∂w)\n  b := b - α · (∂J/∂b)\n\n- **α (alpha)**: learning rate — controls the step size\n- **∂J/∂w**: partial derivative of cost with respect to w\n\n## Choosing the Learning Rate\n- Too large: overshoots and diverges\n- Too small: converges very slowly\n- Just right: smooth descent to the minimum.' },
+        { type: 'code', language: 'python', value: 'import numpy as np\n\ndef gradient_descent(X, y, w, b, alpha, num_iters):\n    m = len(y)\n    for i in range(num_iters):\n        predictions = X * w + b\n        dw = (1 / m) * np.sum((predictions - y) * X)\n        db = (1 / m) * np.sum(predictions - y)\n        w -= alpha * dw\n        b -= alpha * db\n    return w, b\n\nX = np.array([1.0, 2.0, 3.0, 4.0, 5.0])\ny = np.array([300, 500, 700, 900, 1100])\nw_final, b_final = gradient_descent(X, y, 0, 0, alpha=0.01, num_iters=1000)\nprint(f"Trained w={w_final:.2f}, b={b_final:.2f}")' },
+        { type: 'text', value: '## Key Takeaways\n- Gradient descent minimises the cost function iteratively.\n- The learning rate α is a critical hyperparameter.\n- Always monitor the cost curve — it should decrease each iteration.' },
+      ],
+    },
+  ];
+
+  for (const s of mlSessions) {
+    await prisma.session.upsert({ where: { id: s.id }, update: {}, create: s });
+  }
+
+  const mlQuiz1 = await prisma.quiz.upsert({ where: { id: 'quiz-ml-1' }, update: {}, create: { id: 'quiz-ml-1', sessionId: 'sess-ml-1' } });
+  const mlQuiz2 = await prisma.quiz.upsert({ where: { id: 'quiz-ml-2' }, update: {}, create: { id: 'quiz-ml-2', sessionId: 'sess-ml-2' } });
+
+  const mlQuizQs = [
+    { quizId: mlQuiz1.id, text: 'Which type of ML uses labelled training data?', options: ['Unsupervised Learning', 'Reinforcement Learning', 'Supervised Learning', 'Self-supervised Learning'], correctIndex: 2, explanation: 'Supervised learning trains on labelled input-output pairs.' },
+    { quizId: mlQuiz1.id, text: 'In linear regression ŷ = wx + b, what does "b" represent?', options: ['Weight', 'Bias (intercept)', 'Learning rate', 'Cost'], correctIndex: 1, explanation: 'b is the bias term — the y-intercept of the line.' },
+    { quizId: mlQuiz1.id, text: 'What does the cost function measure?', options: ['Model speed', 'Model error / fit quality', 'Training data size', 'Number of parameters'], correctIndex: 1, explanation: 'The cost function quantifies how far predictions are from true labels.' },
+    { quizId: mlQuiz1.id, text: 'Which cost function is standard for linear regression?', options: ['Cross-entropy', 'Hinge loss', 'Mean Squared Error', 'KL Divergence'], correctIndex: 2, explanation: 'MSE = (1/2m) Σ (ŷ - y)² is the standard cost for linear regression.' },
+    { quizId: mlQuiz1.id, text: 'What is the goal of training a linear regression model?', options: ['Maximise the cost', 'Minimise the cost', 'Maximise the weights', 'Minimise the features'], correctIndex: 1, explanation: 'Training minimises the cost function to find the best-fitting line.' },
+    { quizId: mlQuiz2.id, text: 'What does the learning rate α control?', options: ['Number of training examples', 'Size of each parameter update step', 'Number of iterations', 'Shape of the cost function'], correctIndex: 1, explanation: 'α controls how large each gradient descent step is.' },
+    { quizId: mlQuiz2.id, text: 'What happens if the learning rate is too large?', options: ['Converges slowly', 'Nothing changes', 'Overshoots and may diverge', 'Gradient becomes zero'], correctIndex: 2, explanation: 'A too-large α causes oscillation or divergence.' },
+    { quizId: mlQuiz2.id, text: 'In gradient descent, how are parameters updated?', options: ['w += α · ∂J/∂w', 'w -= α · ∂J/∂w', 'w *= α · ∂J/∂w', 'w /= α · ∂J/∂w'], correctIndex: 1, explanation: 'We subtract the scaled gradient to move toward the minimum.' },
+    { quizId: mlQuiz2.id, text: 'Batch gradient descent uses how many examples per update?', options: ['One random example', 'A mini-batch', 'All training examples', 'Half the dataset'], correctIndex: 2, explanation: 'Batch GD uses the entire dataset to compute gradients per step.' },
+    { quizId: mlQuiz2.id, text: 'How do you know gradient descent is converging?', options: ['Cost increases each iteration', 'Cost decreases each iteration', 'Weights become zero', 'Learning rate increases'], correctIndex: 1, explanation: 'A decreasing cost curve confirms convergence.' },
+  ];
+
+  for (const q of mlQuizQs) {
+    await prisma.question.create({ data: q }).catch(() => {});
+  }
+
+  const mlExamQs = [
+    { courseId: 'course-ml-1', text: 'What distinguishes supervised from unsupervised learning?', options: ['Supervised uses labels, unsupervised does not', 'Unsupervised uses labels, supervised does not', 'Both require labels', 'Neither requires labels'], correctIndex: 0, explanation: 'Supervised uses labelled data; unsupervised discovers patterns without labels.' },
+    { courseId: 'course-ml-1', text: 'In J(w,b) = (1/2m) Σ (ŷ-y)², what is "m"?', options: ['Number of features', 'Number of training examples', 'Model weight', 'Learning rate'], correctIndex: 1, explanation: 'm is the number of training examples used to normalise the cost.' },
+    { courseId: 'course-ml-1', text: 'Which of the following is a learned parameter (not a hyperparameter)?', options: ['Learning rate', 'Number of iterations', 'Model weights w', 'Batch size'], correctIndex: 2, explanation: 'Model weights are learned during training; others are set by the developer.' },
+    { courseId: 'course-ml-1', text: 'What problem occurs when α is set too small?', options: ['Divergence', 'Overfitting', 'Very slow convergence', 'Underfitting'], correctIndex: 2, explanation: 'A too-small learning rate causes tiny steps and very slow convergence.' },
+    { courseId: 'course-ml-1', text: 'Linear regression predicts which type of output?', options: ['Categorical classes', 'Continuous values', 'Binary labels only', 'Probability distributions'], correctIndex: 1, explanation: 'Linear regression predicts continuous numeric values.' },
+  ];
+
+  for (const eq of mlExamQs) {
+    await prisma.examQuestion.create({ data: eq }).catch(() => {});
+  }
+
+  console.log('✅ Machine Learning Specialisation course seeded');
   console.log('✅ Sessions, quizzes & exam questions seeded');
   console.log('🎉 Database seeded successfully!');
 }
@@ -132,3 +230,4 @@ async function main() {
 main()
   .catch((e) => { console.error(e); process.exit(1); })
   .finally(() => prisma.$disconnect());
+

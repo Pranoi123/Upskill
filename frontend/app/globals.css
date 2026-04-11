@@ -62,3 +62,20 @@
     @apply bg-clip-text text-transparent bg-gradient-to-r from-primary to-secondary;
   }
 }
+
+/* Certificate modal: print / Save as PDF — only the certificate card is visible */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .skillup-certificate-print-area,
+  .skillup-certificate-print-area * {
+    visibility: visible;
+  }
+  .skillup-certificate-print-area {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+  }
+}

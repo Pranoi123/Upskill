@@ -19,6 +19,10 @@ import { SubcourseStickyLearningPanel } from "@/components/dashboard/SubcourseSt
 import { LessonStudyModal } from "@/components/dashboard/LessonStudyModal";
 import { MasteryQuizModal } from "@/components/dashboard/MasteryQuizModal";
 import {
+  CertificateAwardModal,
+  type CertificateAwardPayload,
+} from "@/components/dashboard/CertificateAwardModal";
+import {
   dispatchProgressUpdated,
   grantMasteryBadge,
   recordLessonQuizActivityDay,
@@ -48,6 +52,7 @@ export function SubcourseWorkspace({ slug }: Props) {
   const [studyLessonId, setStudyLessonId] = useState<string | null>(null);
   const [studyDefaultStep, setStudyDefaultStep] = useState<"quiz" | "flashcards">("quiz");
   const [masteryOpen, setMasteryOpen] = useState(false);
+  const [certificateAward, setCertificateAward] = useState<CertificateAwardPayload | null>(null);
 
   const [previewFallbackIx, setPreviewFallbackIx] = useState(0);
 
@@ -185,18 +190,25 @@ export function SubcourseWorkspace({ slug }: Props) {
 
   const handleMasteryPass = () => {
     if (!course) return;
+    const earnedAt = new Date().toISOString();
     setMasteryPassed(true);
     persist({ enrolled, completed, quizDone, masteryPassed: true });
     grantMasteryBadge(course.slug);
     writeCertificate({
       slug: course.slug,
       courseTitle: course.title,
-      earnedAt: new Date().toISOString(),
+      earnedAt,
       learnerName: learnerDisplayName,
     });
     dispatchProgressUpdated();
     toast.success("Mastery unlocked — certificate and badge saved locally.");
     setMasteryOpen(false);
+    setCertificateAward({
+      learnerName: learnerDisplayName,
+      subcourseTitle: course.title,
+      completedAt: earnedAt,
+      fileSlug: course.slug,
+    });
   };
 
   const handleStartQuiz = () => {
@@ -270,6 +282,17 @@ export function SubcourseWorkspace({ slug }: Props) {
         onClose={() => setMasteryOpen(false)}
         onPass={handleMasteryPass}
       />
+
+      {certificateAward ? (
+        <CertificateAwardModal
+          open
+          onClose={() => setCertificateAward(null)}
+          learnerName={certificateAward.learnerName}
+          subcourseTitle={certificateAward.subcourseTitle}
+          completedAt={certificateAward.completedAt}
+          fileSlug={certificateAward.fileSlug}
+        />
+      ) : null}
 
       <div className="flex flex-col lg:flex-row lg:items-start gap-8 lg:gap-10 w-full">
         <div className="min-w-0 flex-1 lg:pr-2 overflow-x-hidden">

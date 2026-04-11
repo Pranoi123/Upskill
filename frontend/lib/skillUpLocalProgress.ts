@@ -94,6 +94,7 @@ function readCertificates(): CertificateRecord[] {
   }
 }
 
+/** Persists a certificate locally. Call only after final mastery quiz pass (not lesson micro-quizzes). */
 export function writeCertificate(record: CertificateRecord) {
   if (typeof window === "undefined") return;
   try {

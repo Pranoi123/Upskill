@@ -34,12 +34,17 @@ router.get('/', authenticate, async (req: Request, res: Response) => {
       enrolledAt: e.enrolledAt,
     }));
 
-    // Recommend: find skills user has tagged but not yet enrolled in
+    // Recommend: prefer skill-tag matches, fall back to all published non-enrolled courses
     const enrolledCourseIds = enrollments.map(e => e.courseId);
+    const hasSkillTags = (user?.skillTags ?? []).length > 0;
     const recommended = await prisma.course.findMany({
-      where: { isPublished: true, id: { notIn: enrolledCourseIds }, skill: { name: { in: user?.skillTags ?? [] } } },
+      where: {
+        isPublished: true,
+        id: { notIn: enrolledCourseIds },
+        ...(hasSkillTags ? { skill: { name: { in: user!.skillTags } } } : {}),
+      },
       include: { skill: { select: { name: true, icon: true, color: true } } },
-      take: 3,
+      take: 6,
     });
 
     res.json({

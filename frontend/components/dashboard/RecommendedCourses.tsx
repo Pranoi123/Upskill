@@ -178,7 +178,15 @@ function CourseCard({ course }: { course: RecommendedCourseData }) {
 }
 
 export function RecommendedCourses({ recommendations }: { recommendations: RecommendedCourseData[] }) {
-  if (!recommendations || recommendations.length === 0) return null;
+  if (!recommendations || recommendations.length === 0) {
+    return (
+      <div className="mt-4 rounded-2xl border border-white/10 bg-white/5 p-12 flex flex-col items-center justify-center text-center">
+        <Sparkles size={40} className="text-white/20 mb-4" />
+        <h3 className="text-lg font-bold text-white mb-2">You&apos;re all caught up!</h3>
+        <p className="text-white/40 text-sm">You&apos;re enrolled in all available courses. Check back soon for new content.</p>
+      </div>
+    );
+  }
 
   return (
     <div className="mt-12 mb-8">

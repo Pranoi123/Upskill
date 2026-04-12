@@ -96,6 +96,16 @@ export const authOptions: NextAuthOptions = {
       }
       return session;
     },
+    async redirect({ url, baseUrl, token }) {
+      const role = (token as { role?: string } | null | undefined)?.role;
+      if (role === "ADMIN") {
+        return `${baseUrl}/admin`;
+      }
+      // Allow relative callback URLs
+      if (url.startsWith("/")) return `${baseUrl}${url}`;
+      if (new URL(url).origin === baseUrl) return url;
+      return `${baseUrl}/dashboard`;
+    },
   },
   pages: {
     signIn: "/auth/login",

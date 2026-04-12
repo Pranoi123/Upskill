@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { useSession, signOut } from "next-auth/react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
 import { DashboardProvider } from "@/lib/DashboardContext";
@@ -14,8 +15,15 @@ export default function DashboardLayout({
 }) {
   const { data: session, status } = useSession();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const router = useRouter();
 
-  if (status === "loading") {
+  React.useEffect(() => {
+    if (status === "authenticated" && (session?.user as any)?.role === "ADMIN") {
+      router.push("/admin");
+    }
+  }, [status, session, router]);
+
+  if (status === "loading" || (status === "authenticated" && (session?.user as any)?.role === "ADMIN")) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <Loader2 className="animate-spin text-primary w-12 h-12" />

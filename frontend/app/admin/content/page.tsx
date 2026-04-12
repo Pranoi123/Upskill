@@ -120,7 +120,7 @@ function AdminContentPageInner() {
     setLoading(true);
     try {
       const [course, sess] = await Promise.all([
-        get<Course>(`/courses`).then(list => (list as Course[]).find((c: Course) => c.id === id) ?? null),
+        get<Course[]>(`/courses`).then(list => list.find((c: Course) => c.id === id) ?? null),
         get<SessionRow[]>(`/courses/${id}/sessions`),
       ]);
       setCurrentCourse(course);

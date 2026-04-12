@@ -100,7 +100,7 @@ function CourseModal({
     duration: 60,
     isPublished: false,
   });
-  const [errors, setErrors] = useState<Partial<CourseFormData>>({});
+  const [errors, setErrors] = useState<Partial<Record<keyof CourseFormData, string>>>({});
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {

@@ -131,22 +131,6 @@ export default function Home() {
               </Button>
             </Link>
           </div>
-
-          {/* Mockup / Dashboard Preview */}
-          <div className="mt-20 w-full max-w-5xl rounded-xl border border-white/10 bg-black/40 backdrop-blur-md shadow-2xl overflow-hidden glass">
-            <div className="h-8 border-b border-white/10 bg-white/5 flex items-center px-4 gap-2">
-              <div className="w-3 h-3 rounded-full bg-red-500/80" />
-              <div className="w-3 h-3 rounded-full bg-yellow-500/80" />
-              <div className="w-3 h-3 rounded-full bg-green-500/80" />
-            </div>
-            <div className="p-8 grid md:grid-cols-3 gap-6 opacity-60">
-              <div className="h-40 rounded-lg bg-white/5 border border-white/5" />
-              <div className="h-40 rounded-lg bg-white/5 border border-white/5" />
-              <div className="h-40 rounded-lg bg-white/5 border border-white/5" />
-              <div className="md:col-span-2 h-64 rounded-lg bg-white/5 border border-white/5" />
-              <div className="h-64 rounded-lg bg-white/5 border border-white/5" />
-            </div>
-          </div>
         </main>
       </div>
 
